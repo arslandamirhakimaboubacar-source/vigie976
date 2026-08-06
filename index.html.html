@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<!-- saved from url=(0046)https://gleeful-salamander-163e16.netlify.app/ -->
+<html lang="fr"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<script>
+  window.addEventListener('error', function(e){
+    var msg = (e.error && e.error.stack) ? e.error.stack : (e.message + ' (fichier: ' + (e.filename||'?') + ', ligne ' + e.lineno + ', colonne ' + e.colno + ')');
+    if(!e.filename && !e.lineno){ msg += ' — probablement sans conséquence (fichier externe), vérifiez si l\'app fonctionne quand même.'; }
+    showJsError(msg);
+  });
+  window.addEventListener('unhandledrejection', function(e){
+    showJsError('Promesse rejetée : ' + (e.reason && e.reason.stack ? e.reason.stack : e.reason));
+  });
+  function showJsError(msg){
+    var box = document.getElementById('__jsErrorBox');
+    if(!box){
+      box = document.createElement('div');
+      box.id = '__jsErrorBox';
+      box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:999999;background:#c81e3a;color:#fff;font:12px monospace;padding:10px;max-height:40vh;overflow:auto;white-space:pre-wrap;';
+      document.documentElement.appendChild(box);
+    }
+    var line = document.createElement('div');
+    line.style.cssText = 'border-top:1px solid rgba(255,255,255,0.3);padding-top:6px;margin-top:6px;';
+    line.textContent = msg;
+    box.appendChild(line);
+  }
+</script>
+<title>Vigie 976 — Carte</title>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffb066'/%3E%3Cstop offset='1' stop-color='%23ff7a1a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 8L50 14v14c0 14-9 24-18 28-9-4-18-14-18-28V14L32 8z' fill='%23fff'/%3E%3Cpath d='M32 22c-5.5 0-10 4.5-10 10 0 7.4 10 17.4 10 17.4s10-10 10-17.4c0-5.5-4.5-10-10-10zm0 13.7a3.7 3.7 0 110-7.4 3.7 3.7 0 010 7.4z' fill='%23e05e0f'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g2' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23ffb066'/%3E%3Cstop offset='1' stop-color='%23ff7a1a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g2)'/%3E%3Cpath d='M32 8L50 14v14c0 14-9 24-18 28-9-4-18-14-18-28V14L32 8z' fill='%23fff'/%3E%3Cpath d='M32 22c-5.5 0-10 4.5-10 10 0 7.4 10 17.4 10 17.4s10-10 10-17.4c0-5.5-4.5-10-10-10zm0 13.7a3.7 3.7 0 110-7.4 3.7 3.7 0 010 7.4z' fill='%23e05e0f'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --bg:#f5f7f9;
+    --panel:#ffffff;
+    --panel-2:#eef2f5;
+    --line:#dde3e8;
+    --text:#1a222c;
+    --muted:#5c6b78;
+    --accent:#ff8a3d;   /* alerte route - orange signal */
+    --accent-2:#1f9d63; /* confirmation / actif - vert, plus foncé pour lisibilité sur fond clair */
+    --danger:#e5384f;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow:hidden;
+  }
+  #map{position:absolute;inset:0;z-index:0;}
+
+  .topbar{
+    position:absolute;top:0;left:0;right:0;z-index:500;
+    padding:14px 16px;
+    display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(to bottom, rgba(245,247,249,0.97), rgba(245,247,249,0));
+    pointer-events:none;
+  }
+  .brand{display:flex;align-items:center;gap:10px;pointer-events:auto;}
+  .brand .mark{
+    width:36px;height:36px;border-radius:10px;
+    background:linear-gradient(145deg, #ffb066, #ff7a1a);
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:#1a0f05;font-size:18px;
+    box-shadow:0 2px 6px rgba(224,94,15,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+  }
+  .brand .name{font-weight:700;font-size:16px;letter-spacing:0.2px;}
+  .brand .tag{font-size:11px;color:var(--muted);margin-top:-2px;}
+  .accountbtn{
+    pointer-events:auto;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text);
+    padding:9px 14px;border-radius:99px;font-size:13px;font-weight:600;
+    display:flex;align-items:center;gap:6px;
+  }
+  .accountbtn .rep{color:var(--accent-2);font-weight:800;}
+
+  .filterbar{
+    position:absolute;top:70px;left:0;right:0;z-index:400;
+    display:flex;gap:8px;padding:0 16px;overflow-x:auto;
+    pointer-events:auto;
+  }
+  .chip{
+    flex:0 0 auto;background:var(--panel);border:1px solid var(--line);
+    color:var(--muted);padding:7px 13px;border-radius:99px;font-size:12.5px;
+    font-weight:600;white-space:nowrap;
+  }
+  .chip.active{background:var(--accent);color:#1a0f05;border-color:var(--accent);}
+
+  .sosbar{
+    position:absolute;top:112px;left:0;right:0;z-index:400;
+    display:none;gap:8px;padding:0 16px;
+  }
+  .sosbar.show{display:flex;}
+  .sosbtn{
+    flex:1;background:var(--panel);border:1px solid var(--line);color:var(--text);
+    padding:10px 4px;border-radius:12px;font-size:11.5px;font-weight:800;text-align:center;
+    display:flex;flex-direction:column;align-items:center;gap:2px;
+    text-decoration:none;
+  }
+  .sosbtn .num{font-size:15px;color:var(--danger);}
+  .sosbtn:active{background:var(--panel-2);}
+  .sosToggle{
+    flex:0 0 auto;background:var(--danger);color:#fff;border:none;
+    padding:7px 14px;border-radius:99px;font-size:12.5px;font-weight:700;white-space:nowrap;
+  }
+
+  .locbtn{
+    position:absolute;right:16px;bottom:268px;z-index:400;
+    width:46px;height:46px;border-radius:50%;
+    background:var(--panel-2);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:19px;
+  }
+
+  .reportbtn{
+    position:absolute;right:16px;bottom:80px;z-index:400;
+    min-width:52px;height:40px;border-radius:20px;padding:0 14px;
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    font-size:12.5px;font-weight:700;
+    display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;
+    box-shadow:0 4px 12px rgba(0,0,0,0.12);
+  }
+
+  .quickbtn{
+    position:absolute;right:16px;bottom:16px;z-index:410;
+    width:64px;height:64px;border-radius:50%;
+    background:var(--danger);color:#fff;border:none;
+    font-size:26px;font-weight:900;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    box-shadow:0 10px 28px rgba(255,84,104,0.4);
+    animation:pulse 2s infinite;
+    -webkit-user-select:none;user-select:none;touch-action:manipulation;
+  }
+  @keyframes pulse{
+    0%,100%{box-shadow:0 10px 28px rgba(255,84,104,0.4);}
+    50%{box-shadow:0 10px 32px rgba(255,84,104,0.7);}
+  }
+  .quickbtn:active{transform:scale(0.97);}
+  .quickbtn .sub{font-size:11px;font-weight:600;opacity:0.85;}
+
+  .quicktypes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .qtype{
+    background:var(--panel-2);border:1.5px solid var(--line);border-radius:14px;
+    padding:22px 10px;text-align:center;font-weight:800;font-size:15px;
+  }
+  .qtype .emoji{font-size:30px;display:block;margin-bottom:8px;}
+  .qtype:active{border-color:var(--danger);background:rgba(255,84,104,0.12);}
+
+  .toast{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1000;
+    background:var(--accent-2);color:#04241a;font-weight:800;font-size:15px;
+    padding:18px 26px;border-radius:16px;text-align:center;
+    box-shadow:0 12px 32px rgba(0,0,0,0.4);
+    display:none;
+  }
+  .toast.show{display:block;animation:toastin 0.2s ease-out;}
+  @keyframes toastin{from{opacity:0;transform:translate(-50%,-50%) scale(0.9);}to{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+
+  .countbar{
+    position:absolute;left:0;right:0;bottom:0;z-index:400;
+    background:var(--panel);border-top:1px solid var(--line);
+    padding:14px 16px 18px;font-size:12.5px;color:var(--muted);
+    text-align:center;
+  }
+  .countbar b{color:var(--accent-2);}
+
+  .sheet-overlay{
+    position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:900;
+    display:none;align-items:flex-end;
+  }
+  .sheet-overlay.show{display:flex;}
+  .sheet{
+    width:100%;max-height:88vh;overflow-y:auto;
+    background:var(--panel);border-radius:22px 22px 0 0;
+    padding:20px 18px 26px;border-top:1px solid var(--line);
+    animation:up 0.22s ease-out;
+  }
+  @keyframes up{from{transform:translateY(24px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .sheet h2{margin:0 0 4px;font-size:18px;}
+  .sheet .sub{color:var(--muted);font-size:12.5px;margin-bottom:16px;}
+  .sheet-head{display:flex;justify-content:space-between;align-items:flex-start;}
+  .closex{background:none;border:none;color:var(--muted);font-size:20px;padding:4px;}
+
+  label.field-label{display:block;font-size:11.5px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:0.6px;font-weight:700;margin:16px 0 8px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;}
+  .opt{
+    background:var(--panel-2);border:1.5px solid var(--line);color:var(--text);
+    padding:12px 8px;border-radius:12px;font-size:13px;font-weight:600;text-align:center;
+  }
+  .opt.selected{border-color:var(--accent);background:rgba(255,138,61,0.12);color:var(--accent);}
+  input[type=text], input[type=tel], textarea, select{
+    width:100%;background:var(--panel-2);border:1.5px solid var(--line);color:var(--text);
+    padding:13px 14px;border-radius:12px;font-size:14.5px;font-family:inherit;
+  }
+  textarea{resize:none;min-height:64px;}
+  .posbox{
+    background:var(--panel-2);border:1.5px dashed var(--line);border-radius:12px;
+    padding:14px;font-size:13px;color:var(--muted);
+  }
+  .posbox.set{border-style:solid;border-color:var(--accent-2);color:var(--text);}
+  .primary-btn{
+    width:100%;margin-top:18px;background:var(--accent);color:#1a0f05;border:none;
+    padding:15px;border-radius:12px;font-size:15px;font-weight:800;
+  }
+  .primary-btn:disabled{opacity:0.4;}
+  .ghost-btn{
+    width:100%;margin-top:10px;background:transparent;color:var(--muted);border:1px solid var(--line);
+    padding:13px;border-radius:12px;font-size:13.5px;font-weight:600;
+  }
+  .hint{font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center;line-height:1.5;}
+  .otp-code{
+    text-align:center;font-size:34px;font-weight:800;letter-spacing:8px;color:var(--accent-2);
+    background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0;
+  }
+  .repline{display:flex;align-items:center;justify-content:space-between;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;}
+  .repline .n{font-weight:700;font-size:14px;}
+  .repline .v{color:var(--accent-2);font-weight:800;}
+
+  .popup-card{font-family:inherit;min-width:190px;}
+  .popup-card .t{font-weight:800;font-size:13.5px;margin-bottom:2px;}
+  .popup-card .m{color:#6b7684;font-size:11.5px;margin-bottom:10px;}
+  .popup-card .votes{display:flex;gap:6px;}
+  .popup-card button{
+    flex:1;border:none;border-radius:8px;padding:8px 6px;font-size:12px;font-weight:700;
+  }
+  .btn-confirm{background:#e8fbf3;color:#0d8f5c;}
+  .btn-deny{background:#ffe9ec;color:#c81e3a;}
+  .popup-card .stat{font-size:11px;color:#8b95a1;margin-top:8px;text-align:center;}
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <div class="mark">
+      <svg viewBox="0 0 24 24" width="23" height="23" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 2L20 5.2V11c0 5.4-3.6 9.6-8 11-4.4-1.4-8-5.6-8-11V5.2L12 2z" fill="#fff"/>
+        <path d="M12 7.2c-2.1 0-3.8 1.7-3.8 3.8 0 2.8 3.8 6.6 3.8 6.6s3.8-3.8 3.8-6.6c0-2.1-1.7-3.8-3.8-3.8zm0 5.2a1.4 1.4 0 110-2.8 1.4 1.4 0 010 2.8z" fill="#e05e0f"/>
+      </svg>
+    </div>
+    <div>
+      <div class="name">Vigie 976</div>
+      <div class="tag" id="brandTag">Alertes routières · Mayotte · NADAM Technologies</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;pointer-events:auto;">
+    <button class="locbtn" id="bellBtn" style="position:static;width:40px;height:40px;font-size:17px;" title="Notifications">🔔</button>
+    <button class="accountbtn" id="accountBtn">Connexion</button>
+  </div>
+</div>
+
+<div class="filterbar" id="filterbar"><div class="chip active">Toutes les communes</div><button class="sosToggle" id="sosToggleBtn">🚨 Urgences</button></div>
+
+<div class="sosbar" id="sosbar">
+  <a class="sosbtn" href="tel:17"><span class="num">17</span><span id="sosPolice">Police / Gendarmerie</span></a>
+  <a class="sosbtn" href="tel:15"><span class="num">15</span><span id="sosSamu">SAMU</span></a>
+  <a class="sosbtn" href="tel:18"><span class="num">18</span><span id="sosPompiers">Pompiers</span></a>
+  <a class="sosbtn" href="tel:112"><span class="num">112</span><span id="sosUrgence">Urgence UE</span></a>
+</div>
+
+<button class="locbtn" id="langBtn" style="bottom:376px;" title="Langue / Language">🌐</button>
+<button class="locbtn" id="radioBtn" style="bottom:322px;" title="Écouter Mayotte la 1ère en direct">📻</button>
+<button class="locbtn" id="locBtn" title="Me localiser">📍</button>
+<button class="reportbtn" id="reportBtn" title="Signalement détaillé">➕ <span id="reportBtnShortText">Signaler</span></button>
+<button class="quickbtn" id="quickBtn" title="Alerte rapide — tap : choisir le type, rester appuyé 1s : envoi immédiat">🚨</button>
+
+<div class="countbar" id="countbar"><b>0</b> <span id="countbarSuffixTop">alerte(s) active(s) · touchez la carte pour signaler</span></div>
+
+<div class="toast" id="toast"></div>
+
+<!-- QUICK ALERT SHEET -->
+<div class="sheet-overlay" id="quickOverlay">
+  <div class="sheet quicksheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="quickSheetTitle">Alerte rapide</h2>
+        <div class="sub" id="quickSheetSub">Votre position est prise automatiquement. Touchez un type pour envoyer.</div>
+      </div>
+      <button class="closex" onclick="closeSheet(&#39;quickOverlay&#39;)">✕</button>
+    </div>
+    <div class="quicktypes" id="quickTypes"><div class="qtype"><span class="emoji">💥</span>Accident</div><div class="qtype"><span class="emoji">🚧</span>Coupeur</div><div class="qtype"><span class="emoji">🪨</span>Obstacle</div><div class="qtype"><span class="emoji">⚠️</span>Danger</div></div>
+  </div>
+</div>
+
+<!-- AUTH SHEET -->
+<div class="sheet-overlay" id="authOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="authTitle">Se connecter</h2>
+        <div class="sub" id="authSub">Un compte sert à vérifier vos signalements et calculer votre fiabilité.</div>
+      </div>
+      <button class="closex" onclick="closeSheet(&#39;authOverlay&#39;)">✕</button>
+    </div>
+
+    <div id="authStepPhone">
+      <label class="field-label" id="phoneLabelEl">Numéro de téléphone</label>
+      <input type="tel" id="phoneInput" placeholder="+262 639 00 00 00">
+      <button class="primary-btn" id="sendCodeBtn" onclick="sendCode()">Recevoir le code</button>
+      <div class="hint" id="authHintEl">Version test : le code n'est pas envoyé par SMS, il s'affiche directement ci-dessous.</div>
+    </div>
+
+    <div id="authStepCode" style="display:none;">
+      <div class="hint" id="codeSentHintEl" style="margin-top:0;">Code envoyé au <b id="phoneShown"></b> (mode test, pas de vrai SMS) :</div>
+      <div class="otp-code" id="otpDisplay">------</div>
+      <label class="field-label" id="codeLabelEl">Entrez le code</label>
+      <input type="text" id="codeInput" maxlength="6" placeholder="000000">
+      <button class="primary-btn" id="verifyBtn" onclick="verifyCode()">Valider</button>
+      <button class="ghost-btn" id="changeNumberBtn" onclick="backToPhone()">Changer de numéro</button>
+    </div>
+  </div>
+</div>
+
+<!-- ACCOUNT SHEET -->
+<div class="sheet-overlay" id="accountOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div><h2>Mon compte</h2><div class="sub" id="accSub"></div></div>
+      <button class="closex" onclick="closeSheet(&#39;accountOverlay&#39;)">✕</button>
+    </div>
+    <div class="repline">
+      <div class="n" id="repScoreLabelEl">Score de fiabilité</div>
+      <div class="v" id="repScore">100</div>
+    </div>
+    <div class="hint" id="repHintEl" style="margin:0 0 16px;text-align:left;">
+      Chaque alerte confirmée par d'autres usagers augmente votre score (+5). Une alerte infirmée le réduit (−10).
+      En dessous de 30, vos signalements demandent plus de confirmations avant d'apparaître.
+    </div>
+    <button class="ghost-btn" id="logoutBtn" onclick="logout()">Se déconnecter</button>
+  </div>
+</div>
+
+<!-- REPORT SHEET -->
+<div class="sheet-overlay" id="reportOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div><h2 id="reportSheetTitle">Nouveau signalement</h2><div class="sub" id="reportSheetSub">Visible dès validation par la communauté</div></div>
+      <button class="closex" onclick="closeSheet(&#39;reportOverlay&#39;)">✕</button>
+    </div>
+
+    <label class="field-label" id="typeLabelEl">Type</label>
+    <div class="grid3" id="typeGrid"><div class="opt" data-id="coupeur">🚧 Coupeur</div><div class="opt" data-id="obstacle">🪨 Obstacle</div><div class="opt" data-id="accident">💥 Accident</div><div class="opt" data-id="controle">👮 Contrôle</div><div class="opt" data-id="embouteillage">🚗 Embouteillage</div><div class="opt" data-id="autre">❓ Autre</div></div>
+
+    <label class="field-label" id="communeLabelEl">Commune</label>
+    <select id="communeSelect"><option value="">Choisir…</option><option>Mamoudzou</option><option>Koungou</option><option>Dzaoudzi</option><option>Pamandzi</option><option>Dembeni</option><option>Sada</option><option>Chirongui</option><option>Bandrele</option><option>Bouéni</option><option>Kani-Kéli</option><option>Tsingoni</option><option>Ouangani</option><option>Chiconi</option><option>Mtsangamouji</option><option>Acoua</option><option>Mtsamboro</option><option>Bandraboua</option></select>
+
+    <label class="field-label" id="positionLabelEl">Position</label>
+    <div class="posbox" id="posBox">Aucune position choisie — touchez la carte à l'endroit de l'alerte, ou utilisez "Me localiser".</div>
+
+    <label class="field-label" id="detailsLabelEl">Détails (facultatif)</label>
+    <div style="display:flex;gap:8px;align-items:stretch;">
+      <textarea id="detailsInput" placeholder="Ex : sens Mamoudzou → Koungou, deux véhicules brûlés" style="flex:1;"></textarea>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <button type="button" id="voiceReportBtn" title="Message vocal" style="width:48px;height:100%;flex:1;border-radius:12px;border:1.5px solid var(--line);background:var(--panel-2);font-size:19px;color:var(--text);">🎤</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button type="button" id="photoReportBtn" title="Photo" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel-2);font-size:14px;color:var(--text);"><span id="photoReportBtnText">📷 Photo</span></button>
+      <button type="button" id="videoReportBtn" title="Vidéo courte" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel-2);font-size:14px;color:var(--text);"><span id="videoReportBtnText">🎥 Vidéo</span></button>
+    </div>
+    <input type="file" id="photoReportInput" accept="image/*" capture="environment" style="display:none;">
+    <input type="file" id="videoReportInput" accept="video/*" capture="environment" style="display:none;">
+    <div class="hint" id="voiceReportStatus" style="display:none;margin-top:6px;"></div>
+    <audio id="voiceReportPreview" controls style="display:none;width:100%;margin-top:8px;"></audio>
+    <img id="photoReportPreview" style="display:none;max-width:100%;border-radius:10px;margin-top:8px;">
+    <video id="videoReportPreview" style="display:none;max-width:100%;border-radius:10px;margin-top:8px;" controls></video>
+
+    <button class="primary-btn" id="publishBtn" onclick="publishAlert()" disabled="">Publier l'alerte</button>
+    <div class="hint" id="expiryHintEl">Expire seule après 30 min si personne ne la confirme.</div>
+  </div>
+</div>
+
+<!-- ALERT UPDATE SHEET -->
+<div class="sheet-overlay" id="updateOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="updateSheetTitle">Ajouter une info</h2>
+        <div class="sub" id="updateSheetSub">Ex : "toujours bloqué", "dégagé côté Koungou"…</div>
+      </div>
+      <button class="closex" onclick="closeSheet('updateOverlay')">✕</button>
+    </div>
+    <div style="display:flex;gap:8px;align-items:stretch;">
+      <textarea id="updateTextInput" placeholder="Votre mise à jour…" style="flex:1;"></textarea>
+      <button type="button" id="voiceUpdateBtn" title="Message vocal" style="flex:0 0 48px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel-2);font-size:19px;color:var(--text);">🎤</button>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button type="button" id="photoUpdateBtn" title="Photo" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel-2);font-size:14px;color:var(--text);"><span id="photoUpdateBtnText">📷 Photo</span></button>
+      <button type="button" id="videoUpdateBtn" title="Vidéo courte" style="flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:var(--panel-2);font-size:14px;color:var(--text);"><span id="videoUpdateBtnText">🎥 Vidéo</span></button>
+    </div>
+    <input type="file" id="photoUpdateInput" accept="image/*" capture="environment" style="display:none;">
+    <input type="file" id="videoUpdateInput" accept="video/*" capture="environment" style="display:none;">
+    <div class="hint" id="voiceUpdateStatus" style="display:none;margin-top:6px;"></div>
+    <audio id="voiceUpdatePreview" controls style="display:none;width:100%;margin-top:8px;"></audio>
+    <img id="photoUpdatePreview" style="display:none;max-width:100%;border-radius:10px;margin-top:8px;">
+    <video id="videoUpdatePreview" style="display:none;max-width:100%;border-radius:10px;margin-top:8px;" controls></video>
+    <button class="primary-btn" id="updateSendBtn" onclick="submitAlertUpdate()">Envoyer</button>
+  </div>
+</div>
+
+<!-- TRANSLATE SHEET -->
+<div class="sheet-overlay" id="translateOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2 id="translateSheetTitle">Ajouter une traduction</h2>
+        <div class="sub" id="translateSheetSub">Choisissez la langue de votre traduction, puis écrivez ou enregistrez.</div>
+      </div>
+      <button class="closex" onclick="closeSheet('translateOverlay')">✕</button>
+    </div>
+    <label class="field-label" id="translateLangLabelEl">Langue de la traduction</label>
+    <select id="translateLangSelect"></select>
+    <div style="display:flex;gap:8px;align-items:stretch;margin-top:10px;">
+      <textarea id="translateTextInput" placeholder="Texte traduit…" style="flex:1;"></textarea>
+      <button type="button" id="voiceTranslateBtn" title="Message vocal" style="flex:0 0 48px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel-2);font-size:19px;color:var(--text);">🎤</button>
+    </div>
+    <div class="hint" id="voiceTranslateStatus" style="display:none;margin-top:6px;"></div>
+    <audio id="voiceTranslatePreview" controls style="display:none;width:100%;margin-top:8px;"></audio>
+    <button class="primary-btn" id="translateSendBtn" onclick="submitTranslation()">Envoyer</button>
+  </div>
+</div>
+
+<!-- LANGUAGE SHEET -->
+<div class="sheet-overlay" id="langOverlay">
+  <div class="sheet">
+    <div class="sheet-head">
+      <div>
+        <h2>Langue / Lugha / Fiteny</h2>
+        <div class="sub">Choisissez la langue de l'application</div>
+      </div>
+      <button class="closex" onclick="closeSheet('langOverlay')">✕</button>
+    </div>
+    <button class="opt" style="width:100%;margin-bottom:8px;padding:14px;display:block;" onclick="setLanguage('fr')">🇫🇷 Français</button>
+    <button class="opt" style="width:100%;margin-bottom:8px;padding:14px;display:block;" onclick="setLanguage('sw')">Shimaoré</button>
+    <button class="opt" style="width:100%;margin-bottom:8px;padding:14px;display:block;" onclick="setLanguage('co')">Shikomori (Comorien)</button>
+    <button class="opt" style="width:100%;margin-bottom:8px;padding:14px;display:block;" onclick="setLanguage('mg')">Malagasy (Kibushi)</button>
+    <button class="opt" style="width:100%;margin-bottom:8px;padding:14px;display:block;" onclick="setLanguage('ln')">Lingala</button>
+    <button class="opt" style="width:100%;padding:14px;display:block;" onclick="setLanguage('en')">🇬🇧 English</button>
+  </div>
+</div>
+
+<script>
+/* ---------- CONFIG ---------- */
+const MAYOTTE_CENTER = [-12.8275, 45.1662];
+const TYPES = [
+  {id:'coupeur', label:'🚧 Coupeur', emoji:'🚧', color:'#ff5468'},
+  {id:'obstacle', label:'🪨 Obstacle', emoji:'🪨', color:'#ff8a3d'},
+  {id:'accident', label:'💥 Accident', emoji:'💥', color:'#ffcc4d'},
+  {id:'controle', label:'👮 Contrôle', emoji:'👮', color:'#4d9dff'},
+  {id:'embouteillage', label:'🚗 Embouteillage', emoji:'🚗', color:'#8a7dff'},
+  {id:'inondation', label:'🌊 Inondation', emoji:'🌊', color:'#2196f3'},
+  {id:'pluie', label:'🌧️ Forte pluie', emoji:'🌧️', color:'#607d8b'},
+  {id:'autre', label:'❓ Autre', emoji:'❓', color:'#8ea0b3'}
+];
+const COMMUNES = ["Mamoudzou","Koungou","Dzaoudzi","Pamandzi","Dembeni","Sada","Chirongui",
+  "Bandrele","Bouéni","Kani-Kéli","Tsingoni","Ouangani","Chiconi","Mtsangamouji","Acoua",
+  "Mtsamboro","Bandraboua"];
+const CONFIRM_THRESHOLD = 2;   // net confirmations to lock in as "confirmée"
+const DENY_THRESHOLD = 2;      // net denials to remove
+const EXPIRY_MS = 30*60*1000;  // 30 min
+
+/* ---------- LANGUES ----------
+   Traductions de première version, faites de bonne foi (français -> shimaoré / shikomori / malgache-kibushi).
+   À faire vérifier/corriger par un locuteur natif avant usage réel, notamment pour le vocabulaire d'urgence. */
+const UI_STR = {
+  alertesRoutieres: {fr:"Alertes routières", sw:"Arifa za barabara", co:"Arifa za barabara", mg:"Fampandrenesana lalana", ln:"Bikebisi ya nzela", en:"Road alerts"},
+  connexion: {fr:"Connexion", sw:"Ingia", co:"Ingia", mg:"Hiditra", ln:"Kokota", en:"Log in"},
+  sosPolice: {fr:"Police / Gendarmerie", sw:"Polisi", co:"Polisi", mg:"Polisy", ln:"Polisi", en:"Police / Gendarmerie"},
+  sosSamu: {fr:"SAMU", sw:"SAMU", co:"SAMU", mg:"SAMU", ln:"SAMU", en:"Ambulance (SAMU)"},
+  sosPompiers: {fr:"Pompiers", sw:"Wazimamoto", co:"Wazimamoto", mg:"Mpamono afo", ln:"Bapikisi móto", en:"Firefighters"},
+  sosUrgence: {fr:"Urgence UE", sw:"Dharura ya Ulaya", co:"Dharura ya Ulaya", mg:"Vonjy taitra Eoropeana", ln:"Likambo ya lombangu ya Uropa", en:"EU Emergency"},
+  quickBtnMain: {fr:"🚨 ALERTE RAPIDE", sw:"🚨 ARIFA YA HARAKA", co:"🚨 ARIFA YA HARAKA", mg:"🚨 FAMPITANDREMANA HAINGANA", ln:"🚨 LIKEBISI YA NOKI", en:"🚨 QUICK ALERT"},
+  quickBtnSub: {fr:"Tap : choisir le type · Rester appuyé 1s : envoi immédiat", sw:"Bonyeza mara moja : hamua aina · Shika sekunde 1 : tuma haraka", co:"Bonyeza mara moja : hamua aina · Shika sekunde 1 : tuma haraka", mg:"Kitiho tokana : safidio ny karazany · Tazomy 1s : alefaso avy hatrany", ln:"Simba mbala moko : pona lolenge · Simba segonde 1 : tinda noki", en:"Tap: choose type · Hold 1s: send instantly"},
+  reportBtnText: {fr:"➕ Signalement détaillé", sw:"➕ Arifa ya kina", co:"➕ Arifa ya kina", mg:"➕ Fanambarana amin'ny antsipiriany", ln:"➕ Likebisi ya mozindo", en:"➕ Detailed report"},
+  reportBtnShort: {fr:"Signaler", sw:"Ripoti", co:"Ripoti", mg:"Ambara", ln:"Kobenga", en:"Report"},
+  countbarSuffix: {fr:"alerte(s) active(s) · touchez la carte pour signaler", sw:"arifa hai · gusa ramani kutoa taarifa", co:"arifa hai · gusa ramani kutoa taarifa", mg:"fampandrenesana miasa · kasiho ny sarintany hanaovana fanambarana", ln:"bikebisi ezali · simba karte mpo na kopesa nsango", en:"active alert(s) · tap the map to report"},
+  quickSheetTitle: {fr:"Alerte rapide", sw:"Arifa ya haraka", co:"Arifa ya haraka", mg:"Fampitandremana haingana", ln:"Likebisi ya noki", en:"Quick alert"},
+  quickSheetSub: {fr:"Votre position est prise automatiquement. Touchez un type pour envoyer.", sw:"Sehemu yako inachukuliwa moja kwa moja. Gusa aina ili kutuma.", co:"Sehemu yako inachukuliwa moja kwa moja. Gusa aina ili kutuma.", mg:"Raisina ho azy ny toerana misy anao. Kasiho ny karazany mba handefasana.", ln:"Esika na yo ezwami automatiquement. Simba lolenge mpo na kotinda.", en:"Your location is captured automatically. Tap a type to send."},
+  authTitle: {fr:"Se connecter", sw:"Ingia", co:"Ingia", mg:"Hiditra", ln:"Kokota", en:"Log in"},
+  authSub: {fr:"Un compte sert à vérifier vos signalements et calculer votre fiabilité.", sw:"Akaunti husaidia kuthibitisha arifa zako na kuhesabu uaminifu wako.", co:"Akaunti husaidia kuthibitisha arifa zako na kuhesabu uaminifu wako.", mg:"Ny kaonty dia entina hamarinana ny fanambaranao sy hikajiana ny fahatokisana anao.", ln:"Compte esalisaka mpo na kotala bosolo ya balikebisi na yo mpe kotánga confiance na yo.", en:"An account helps verify your reports and calculate your reliability."},
+  phoneLabel: {fr:"Numéro de téléphone", sw:"Nambari ya simu", co:"Nambari ya simu", mg:"Laharan-tariby", ln:"Numero ya telefone", en:"Phone number"},
+  sendCodeBtn: {fr:"Recevoir le code", sw:"Pokea nambari", co:"Pokea nambari", mg:"Mandraisa ny kaody", ln:"Zwa code", en:"Get the code"},
+  authHint: {fr:"Version test : le code n'est pas envoyé par SMS, il s'affiche directement ci-dessous.", sw:"Toleo la majaribio: nambari haitumwi kwa SMS, inaonekana moja kwa moja hapa chini.", co:"Toleo la majaribio: nambari haitumwi kwa SMS, inaonekana moja kwa moja hapa chini.", mg:"Dikan'andrana: tsy alefa amin'ny SMS ny kaody, aseho eto ambany.", ln:"Version ya essai : code etindami na SMS te, emonisami awa na se.", en:"Test version: the code isn't sent by SMS, it shows up directly below."},
+  codeSentPrefix: {fr:"Code envoyé au", sw:"Nambari imetumwa kwa", co:"Nambari imetumwa kwa", mg:"Kaody nalefa tamin'ny", ln:"Code etindami na", en:"Code sent to"},
+  codeSentSuffix: {fr:"(mode test, pas de vrai SMS) :", sw:"(hali ya majaribio, si SMS halisi) :", co:"(hali ya majaribio, si SMS halisi) :", mg:"(fizahan-toetra, tsy SMS marina) :", ln:"(essai, SMS ya solo te) :", en:"(test mode, not a real SMS):"},
+  codeLabel: {fr:"Entrez le code", sw:"Weka nambari", co:"Weka nambari", mg:"Ampidiro ny kaody", ln:"Kotisa code", en:"Enter the code"},
+  verifyBtn: {fr:"Valider", sw:"Thibitisha", co:"Thibitisha", mg:"Ekeny", ln:"Kondima", en:"Confirm"},
+  changeNumberBtn: {fr:"Changer de numéro", sw:"Badilisha nambari", co:"Badilisha nambari", mg:"Ovay ny laharana", ln:"Bongola numero", en:"Change number"},
+  accountTitle: {fr:"Mon compte", sw:"Akaunti yangu", co:"Akaunti yangu", mg:"Ny kaontiko", ln:"Compte na ngai", en:"My account"},
+  repScoreLabel: {fr:"Score de fiabilité", sw:"Alama ya uaminifu", co:"Alama ya uaminifu", mg:"Isan'ny fahatokisana", ln:"Point ya confiance", en:"Reliability score"},
+  repHint: {fr:"Chaque alerte confirmée par d'autres usagers augmente votre score (+5). Une alerte infirmée le réduit (−10). En dessous de 30, vos signalements demandent plus de confirmations avant d'apparaître.",
+    sw:"Kila arifa iliyothibitishwa na watumiaji wengine huongeza alama yako (+5). Arifa iliyokataliwa hupunguza (−10). Chini ya 30, arifa zako zinahitaji uthibitisho zaidi kabla ya kuonekana.",
+    co:"Kila arifa iliyothibitishwa na watumiaji wengine huongeza alama yako (+5). Arifa iliyokataliwa hupunguza (−10). Chini ya 30, arifa zako zinahitaji uthibitisho zaidi kabla ya kuonekana.",
+    mg:"Ny fanambarana ekena mahazo (+5). Ny fanambarana lavina mihena (−10). Ambanin'ny 30, mila fanamarinana bebe kokoa ny fanambaranao vao miseho.",
+    ln:"Likebisi nyonso oyo bato mosusu bakondimi ebakisaka point na yo (+5). Oyo bawangani ekitisaka (−10). Soki na se ya 30, balikebisi na yo esengeli na bondimi mingi liboso ya komonana.",
+    en:"Every alert confirmed by other users increases your score (+5). A denied alert lowers it (−10). Below 30, your reports need more confirmations before appearing."},
+  logoutBtn: {fr:"Se déconnecter", sw:"Toka", co:"Toka", mg:"Hivoaka", ln:"Kobima", en:"Log out"},
+  reportSheetTitle: {fr:"Nouveau signalement", sw:"Arifa mpya", co:"Arifa mpya", mg:"Fanambarana vaovao", ln:"Likebisi ya sika", en:"New report"},
+  reportSheetSub: {fr:"Visible dès validation par la communauté", sw:"Inaonekana mara tu ikithibitishwa na jamii", co:"Inaonekana mara tu ikithibitishwa na jamii", mg:"Miseho rehefa ekena ny mponina", ln:"Emonanaka soki bato bandimi yango", en:"Visible once confirmed by the community"},
+  typeLabel: {fr:"Type", sw:"Aina", co:"Aina", mg:"Karazany", ln:"Lolenge", en:"Type"},
+  communeLabel: {fr:"Commune", sw:"Kijiji", co:"Kijiji", mg:"Kaominina", ln:"Engumba", en:"Commune"},
+  communePlaceholder: {fr:"Choisir…", sw:"Chagua…", co:"Chagua…", mg:"Safidio…", ln:"Pona…", en:"Choose…"},
+  positionLabel: {fr:"Position", sw:"Mahali", co:"Mahali", mg:"Toerana", ln:"Esika", en:"Location"},
+  posBoxEmpty: {fr:"Aucune position choisie — touchez la carte à l'endroit de l'alerte, ou utilisez « Me localiser ».",
+    sw:"Hakuna mahali palipochaguliwa — gusa ramani mahali pa arifa, au tumia « Nionyeshe mahali nilipo ».",
+    co:"Hakuna mahali palipochaguliwa — gusa ramani mahali pa arifa, au tumia « Nionyeshe mahali nilipo ».",
+    mg:"Tsy misy toerana voafidy — kasiho ny sarintany eo amin'ny toeran'ny olana, na ampiasao ny « Toerako ».",
+    ln:"Esika moko te eponami — simba karte na esika ya likebisi, to salela « Esika na ngai ».",
+    en:"No location chosen — tap the map at the alert's location, or use « Locate me »."},
+  detailsLabel: {fr:"Détails (facultatif)", sw:"Maelezo (hiari)", co:"Maelezo (hiari)", mg:"Antsipiriany (tsy voatery)", ln:"Ba détails (esengeli te)", en:"Details (optional)"},
+  detailsPlaceholder: {fr:"Ex : sens Mamoudzou → Koungou, deux véhicules brûlés", sw:"Mf: kuelekea Mamoudzou → Koungou, magari mawili yaliyoungua", co:"Mf: kuelekea Mamoudzou → Koungou, magari mawili yaliyoungua", mg:"Ohatra: mankany Mamoudzou → Koungou, fiara roa may", ln:"Ndakisa: na nzela ya Mamoudzou → Koungou, mituka mibale ezikaki", en:"E.g.: towards Mamoudzou → Koungou, two burnt vehicles"},
+  publishBtn: {fr:"Publier l'alerte", sw:"Tuma arifa", co:"Tuma arifa", mg:"Alefaso ny fanambarana", ln:"Tinda likebisi", en:"Publish alert"},
+  expiryHint: {fr:"Expire seule après 30 min si personne ne la confirme.", sw:"Inaisha yenyewe baada ya dakika 30 kama hakuna aliyethibitisha.", co:"Inaisha yenyewe baada ya dakika 30 kama hakuna aliyethibitisha.", mg:"Mifarana ho azy afaka 30 minitra raha tsy misy manamarina.", ln:"Esilisaka yango moko soki minute 30 eleki mpe moto moko andimi te.", en:"Expires on its own after 30 min if nobody confirms it."},
+  updateSheetTitle: {fr:"Ajouter une info", sw:"Ongeza taarifa", co:"Ongeza taarifa", mg:"Ampio vaovao", ln:"Bakisa nsango", en:"Add an update"},
+  updateSheetSub: {fr:'Ex : "toujours bloqué", "dégagé côté Koungou"…', sw:'Mf: "bado imefungwa", "imefunguliwa upande wa Koungou"…', co:'Mf: "bado imefungwa", "imefunguliwa upande wa Koungou"…', mg:'Ohatra: "mbola voahidy", "afaka eo amin\'ny Koungou"…', ln:'Ndakisa : "ezali kokangama kaka", "efungwami na ngambo ya Koungou"…', en:'E.g.: "still blocked", "cleared near Koungou"…'},
+  updatePlaceholder: {fr:"Votre mise à jour…", sw:"Taarifa yako mpya…", co:"Taarifa yako mpya…", mg:"Ny vaovaonao…", ln:"Nsango na yo…", en:"Your update…"},
+  updateSendBtn: {fr:"Envoyer", sw:"Tuma", co:"Tuma", mg:"Alefaso", ln:"Tinda", en:"Send"},
+  locBtnTitle: {fr:"Me localiser", sw:"Nionyeshe mahali nilipo", co:"Nionyeshe mahali nilipo", mg:"Toerako", ln:"Esika na ngai", en:"Locate me"},
+  radioBtnTitle: {fr:"Écouter Mayotte la 1ère en direct", sw:"Sikiliza Mayotte la 1ère moja kwa moja", co:"Sikiliza Mayotte la 1ère moja kwa moja", mg:"Henoy mivantana ny Mayotte la 1ère", ln:"Yoka Mayotte la 1ère na direct", en:"Listen live to Mayotte la 1ère"},
+  langBtnTitle: {fr:"Langue", sw:"Lugha", co:"Lugha", mg:"Fiteny", ln:"Monoko", en:"Language"},
+  bellOnTitle: {fr:"Notifications sonores activées", sw:"Arifa za sauti zimewashwa", co:"Arifa za sauti zimewashwa", mg:"Miasa ny fampandrenesana feo", ln:"Makelele ya bikebisi ebandi", en:"Sound notifications on"},
+  bellOffTitle: {fr:"Notifications silencieuses", sw:"Bila sauti", co:"Bila sauti", mg:"Tsy misy feo", ln:"Kimia", en:"Silent notifications"},
+  confirmVote: {fr:"👍 Toujours là", sw:"👍 Bado iko", co:"👍 Bado iko", mg:"👍 Mbola eo", ln:"👍 Ezali kaka", en:"👍 Still there"},
+  denyVote: {fr:"👎 Plus là", sw:"👎 Haipo tena", co:"👎 Haipo tena", mg:"👎 Tsy eo intsony", ln:"👎 Ezali lisusu te", en:"👎 No longer there"},
+  addInfoBtn: {fr:"💬 Ajouter une info", sw:"💬 Ongeza taarifa", co:"💬 Ongeza taarifa", mg:"💬 Ampio vaovao", ln:"💬 Bakisa nsango", en:"💬 Add an update"},
+  filterAll: {fr:"Toutes les communes", sw:"Vijiji vyote", co:"Vijiji vyote", mg:"Kaominina rehetra", ln:"Bakomine nyonso", en:"All communes"},
+  noDetail: {fr:"Sans détail", sw:"Bila maelezo", co:"Bila maelezo", mg:"Tsy misy antsipiriany", ln:"Détails te", en:"No detail"},
+  minsLeft: {fr:"min avant expiration", sw:"dakika kabla ya kuisha", co:"dakika kabla ya kuisha", mg:"minitra alohan'ny hahafatesany", ln:"minute liboso ya kosila", en:"min before expiry"},
+  confirmed: {fr:"✅ confirmée", sw:"✅ imethibitishwa", co:"✅ imethibitishwa", mg:"✅ voamarina", ln:"✅ endimami", en:"✅ confirmed"},
+  confirmationsStat: {fr:"confirmation(s)", sw:"uthibitisho", co:"uthibitisho", mg:"fanamarinana", ln:"bondimi", en:"confirmation(s)"},
+  denialsStat: {fr:"infirmation(s)", sw:"ukanushaji", co:"ukanushaji", mg:"fandavana", ln:"bowangani", en:"denial(s)"},
+  recordingInProgress: {fr:"🔴 Enregistrement… touchez à nouveau pour arrêter", sw:"🔴 Inarekodi… gusa tena kusimamisha", co:"🔴 Inarekodi… gusa tena kusimamisha", mg:"🔴 Mirakitra… kitiho indray hampitsahatra", ln:"🔴 Ezali kokoma… simba lisusu mpo na kotelema", en:"🔴 Recording… tap again to stop"},
+  recordingSaved: {fr:"✅ Message vocal enregistré", sw:"✅ Ujumbe wa sauti umehifadhiwa", co:"✅ Ujumbe wa sauti umehifadhiwa", mg:"✅ Voarakitra ny hafatra feo", ln:"✅ Nsango ya mongongo ebombami", en:"✅ Voice message saved"},
+  micUnavailable: {fr:"Micro non disponible sur cet appareil ou ce navigateur.", sw:"Maikrofoni haipatikani kwenye kifaa hiki.", co:"Maikrofoni haipatikani kwenye kifaa hiki.", mg:"Tsy misy mikorafo amin'ity fitaovana ity.", ln:"Micro ezali te na appareil oyo.", en:"Microphone not available on this device or browser."},
+  micDenied: {fr:"Impossible d'accéder au micro. Vérifiez les autorisations.", sw:"Haiwezi kufikia maikrofoni. Angalia ruhusa.", co:"Haiwezi kufikia maikrofoni. Angalia ruhusa.", mg:"Tsy afaka mampiasa ny mikorafo. Jereo ny alalana.", ln:"Ekoki te kokota na micro. Tala ba autorisation.", en:"Can't access the microphone. Check permissions."},
+  micButtonTitle: {fr:"Message vocal", sw:"Ujumbe wa sauti", co:"Ujumbe wa sauti", mg:"Hafatra feo", ln:"Nsango ya mongongo", en:"Voice message"},
+  translateBtn: {fr:"🌐 Traduire", sw:"🌐 Fasiri", co:"🌐 Fasiri", mg:"🌐 Adikao", ln:"🌐 Bongola", en:"🌐 Translate"},
+  translateSheetTitle: {fr:"Ajouter une traduction", sw:"Ongeza tafsiri", co:"Ongeza tafsiri", mg:"Ampio dikanteny", ln:"Bakisa bobongoli", en:"Add a translation"},
+  translateSheetSub: {fr:"Choisissez la langue de votre traduction, puis écrivez ou enregistrez.", sw:"Chagua lugha ya tafsiri yako, kisha andika au rekodi.", co:"Chagua lugha ya tafsiri yako, kisha andika au rekodi.", mg:"Safidio ny fiteny hanaovanao dikanteny, avy eo soraty na rakitsonao.", ln:"Pona monoko ya bobongoli na yo, na nsima koma to koma na mongongo.", en:"Choose the language of your translation, then write or record."},
+  translateLangLabel: {fr:"Langue de la traduction", sw:"Lugha ya tafsiri", co:"Lugha ya tafsiri", mg:"Fiteny amin'ny dikanteny", ln:"Monoko ya bobongoli", en:"Translation language"},
+  autoTranslated: {fr:"(traduit automatiquement)", sw:"(imetafsiriwa kiotomatiki)", co:"(imetafsiriwa kiotomatiki)", mg:"(nadika ho azy)", ln:"(ebongolami na ngala)", en:"(auto-translated)"},
+  photoBtnText: {fr:"📷 Photo", sw:"📷 Picha", co:"📷 Picha", mg:"📷 Sary", ln:"📷 Fɔto", en:"📷 Photo"},
+  videoBtnText: {fr:"🎥 Vidéo", sw:"🎥 Video", co:"🎥 Video", mg:"🎥 Horonan-tsary", ln:"🎥 Vidéo", en:"🎥 Video"}
+};
+const TYPE_LABELS = {
+  coupeur: {fr:"🚧 Coupeur", sw:"🚧 Wenye kuzuia barabara", co:"🚧 Wenye kuzuia barabara", mg:"🚧 Mpisakana lalana", ln:"🚧 Mokangi nzela", en:"🚧 Road block"},
+  obstacle: {fr:"🪨 Obstacle", sw:"🪨 Kizuizi", co:"🪨 Kizuizi", mg:"🪨 Sakana", ln:"🪨 Eloko ekangi nzela", en:"🪨 Obstacle"},
+  accident: {fr:"💥 Accident", sw:"💥 Ajali", co:"💥 Ajali", mg:"💥 Loza", ln:"💥 Accident", en:"💥 Accident"},
+  controle: {fr:"👮 Contrôle", sw:"👮 Ukaguzi", co:"👮 Ukaguzi", mg:"👮 Fanaraha-maso", ln:"👮 Kotala", en:"👮 Checkpoint"},
+  embouteillage: {fr:"🚗 Embouteillage", sw:"🚗 Msongamano", co:"🚗 Msongamano", mg:"🚗 Fanjàvozana", ln:"🚗 Kokangana ya mituka", en:"🚗 Traffic jam"},
+  inondation: {fr:"🌊 Inondation", sw:"🌊 Mafuriko", co:"🌊 Mafuriko", mg:"🌊 Tondra-drano", ln:"🌊 Mpela ya mayi", en:"🌊 Flooding"},
+  pluie: {fr:"🌧️ Forte pluie", sw:"🌧️ Mvua kubwa", co:"🌧️ Mvua kubwa", mg:"🌧️ Ranonorana mafy", ln:"🌧️ Mbula makasi", en:"🌧️ Heavy rain"},
+  autre: {fr:"❓ Autre", sw:"❓ Nyingine", co:"❓ Nyingine", mg:"❓ Hafa", ln:"❓ Mosusu", en:"❓ Other"}
+};
+const QUICK_TYPE_LABELS = {
+  accident: {fr:"Accident", sw:"Ajali", co:"Ajali", mg:"Loza", ln:"Accident", en:"Accident"},
+  coupeur: {fr:"Coupeur", sw:"Wenye kuzuia", co:"Wenye kuzuia", mg:"Mpisakana", ln:"Mokangi nzela", en:"Road block"},
+  obstacle: {fr:"Obstacle", sw:"Kizuizi", co:"Kizuizi", mg:"Sakana", ln:"Eloko ekangi nzela", en:"Obstacle"},
+  autre: {fr:"Danger", sw:"Hatari", co:"Hatari", mg:"Loza", ln:"Likama", en:"Danger"}
+};
+const ALL_LANGS = ['fr','sw','co','mg','ln','en'];
+const LANG_NAMES = {fr:'Français', sw:'Shimaoré', co:'Shikomori', mg:'Malagasy', ln:'Lingala', en:'English'};
+let currentLang = 'fr';
+function t(key){ return (UI_STR[key] && UI_STR[key][currentLang]) || (UI_STR[key] && UI_STR[key].fr) || key; }
+function setText(id, val){ const el = document.getElementById(id); if(el) el.textContent = val; }
+function applyLanguage(lang){
+  currentLang = lang;
+  setText('brandTag', t('alertesRoutieres') + ' · Mayotte · NADAM Technologies');
+  setText('sosPolice', t('sosPolice')); setText('sosSamu', t('sosSamu'));
+  setText('sosPompiers', t('sosPompiers')); setText('sosUrgence', t('sosUrgence'));
+  setText('quickBtnMain', t('quickBtnMain')); setText('quickBtnSub', t('quickBtnSub'));
+  setText('reportBtnText', t('reportBtnText'));
+  setText('countbarSuffixTop', t('countbarSuffix'));
+  document.getElementById('quickBtn').title = t('quickBtnMain') + ' — ' + t('quickBtnSub');
+  document.getElementById('reportBtn').title = t('reportBtnText');
+  setText('reportBtnShortText', t('reportBtnShort'));
+  setText('quickSheetTitle', t('quickSheetTitle')); setText('quickSheetSub', t('quickSheetSub'));
+  setText('authTitle', t('authTitle')); setText('authSub', t('authSub'));
+  setText('phoneLabelEl', t('phoneLabel')); setText('sendCodeBtn', t('sendCodeBtn'));
+  setText('authHintEl', t('authHint'));
+  setText('codeLabelEl', t('codeLabel')); setText('verifyBtn', t('verifyBtn'));
+  setText('changeNumberBtn', t('changeNumberBtn'));
+  setText('repScoreLabelEl', t('repScoreLabel')); setText('repHintEl', t('repHint'));
+  setText('logoutBtn', t('logoutBtn'));
+  setText('reportSheetTitle', t('reportSheetTitle')); setText('reportSheetSub', t('reportSheetSub'));
+  setText('typeLabelEl', t('typeLabel')); setText('communeLabelEl', t('communeLabel'));
+  setText('positionLabelEl', t('positionLabel'));
+  setText('detailsLabelEl', t('detailsLabel')); document.getElementById('detailsInput').placeholder = t('detailsPlaceholder');
+  setText('publishBtn', t('publishBtn')); setText('expiryHintEl', t('expiryHint'));
+  setText('updateSheetTitle', t('updateSheetTitle')); setText('updateSheetSub', t('updateSheetSub'));
+  document.getElementById('updateTextInput').placeholder = t('updatePlaceholder');
+  setText('updateSendBtn', t('updateSendBtn'));
+  document.getElementById('locBtn').title = t('locBtnTitle');
+  document.getElementById('radioBtn').title = t('radioBtnTitle');
+  document.getElementById('langBtn').title = t('langBtnTitle');
+  document.getElementById('voiceReportBtn').title = t('micButtonTitle');
+  document.getElementById('voiceUpdateBtn').title = t('micButtonTitle');
+  setText('photoReportBtnText', t('photoBtnText')); setText('videoReportBtnText', t('videoBtnText'));
+  setText('photoUpdateBtnText', t('photoBtnText')); setText('videoUpdateBtnText', t('videoBtnText'));
+  setText('translateSheetTitle', t('translateSheetTitle')); setText('translateSheetSub', t('translateSheetSub'));
+  setText('translateLangLabelEl', t('translateLangLabel'));
+  document.getElementById('translateTextInput').placeholder = t('updatePlaceholder');
+  setText('translateSendBtn', t('updateSendBtn'));
+  if(!pendingPos) document.getElementById('posBox').textContent = t('posBoxEmpty');
+  communeSelect.options[0].textContent = t('communePlaceholder');
+  renderBell();
+  renderTypeGrid();
+  renderQuickTypes();
+  renderFilters();
+  renderAlerts();
+  updateAccountBtn();
+}
+function setLanguage(lang){
+  store.set('vigie_lang', lang);
+  applyLanguage(lang);
+  closeSheet('langOverlay');
+}
+{ const el = document.getElementById('langBtn'); if(el) el.onclick = ()=> openSheet('langOverlay'); }
+
+/* ---------- SUPABASE CONFIG ---------- */
+const SUPABASE_URL = 'https://zzxvmxherioksbmzjxwd.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_X3ddoFiNNQMISHC3F6pReQ_EW9GRE9s';
+const sbHeaders = {
+  'apikey': SUPABASE_KEY,
+  'Authorization': 'Bearer ' + SUPABASE_KEY,
+  'Content-Type': 'application/json'
+};
+
+function dbToAlert(r){
+  return { id:r.id, type:r.type, commune:r.commune, lat:r.lat, lng:r.lng, details:r.details||'',
+    voiceNote:r.voice_note||null, photo:r.photo||null, video:r.video||null,
+    authorPhone:r.author_phone, createdAt:r.created_at, confirms:r.confirms||[], denies:r.denies||[],
+    status:r.status, updates:r.updates||[], translations:r.translations||[] };
+}
+function alertToDb(a){
+  return { id:a.id, type:a.type, commune:a.commune, lat:a.lat, lng:a.lng, details:a.details,
+    voice_note:a.voiceNote||null, photo:a.photo||null, video:a.video||null,
+    author_phone:a.authorPhone, created_at:a.createdAt, confirms:a.confirms, denies:a.denies,
+    status:a.status, updates:a.updates||[], translations:a.translations||[] };
+}
+
+async function fetchAlertsRemote(){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/alerts?select=*`, {headers: sbHeaders});
+  if(!res.ok) throw new Error('fetch alerts failed: '+res.status);
+  return (await res.json()).map(dbToAlert);
+}
+async function insertAlertRemote(a){
+  const fullBody = alertToDb(a);
+  let res = await fetch(`${SUPABASE_URL}/rest/v1/alerts`, {
+    method:'POST', headers:{...sbHeaders, 'Prefer':'return=minimal'}, body: JSON.stringify(fullBody)
+  });
+  if(!res.ok){
+    const firstErrText = await res.text().catch(()=>'');
+    // Repli : certaines colonnes (updates/voice_note/photo/video/translations) n'existent
+    // peut-être pas encore côté Supabase, OU le message est trop lourd (photo/vidéo/vocal) —
+    // on retente avec seulement les champs de base pour que l'alerte parte quand même.
+    const core = {
+      id:fullBody.id, type:fullBody.type, commune:fullBody.commune, lat:fullBody.lat, lng:fullBody.lng,
+      details:fullBody.details, author_phone:fullBody.author_phone, created_at:fullBody.created_at,
+      confirms:fullBody.confirms, denies:fullBody.denies, status:fullBody.status
+    };
+    const retry = await fetch(`${SUPABASE_URL}/rest/v1/alerts`, {
+      method:'POST', headers:{...sbHeaders, 'Prefer':'return=minimal'}, body: JSON.stringify(core)
+    });
+    if(!retry.ok){
+      const errText = await retry.text().catch(()=>'');
+      console.error('insert alert failed:', retry.status, errText);
+      throw new Error(`HTTP ${retry.status} — ${errText || firstErrText || 'voir Supabase > Logs'}`);
+    }
+    console.warn('Alerte publiée sans média (repli) — erreur originale :', firstErrText);
+    return { mediaDropped: true, reason: firstErrText };
+  }
+  return { mediaDropped: false };
+}
+async function patchAlertRemote(id, patch){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/alerts?id=eq.${id}`, {
+    method:'PATCH', headers:{...sbHeaders, 'Prefer':'return=minimal'}, body: JSON.stringify(patch)
+  });
+  if(!res.ok) throw new Error('patch alert failed: '+res.status);
+}
+async function deleteAlertRemote(id){
+  await fetch(`${SUPABASE_URL}/rest/v1/alerts?id=eq.${id}`, {method:'DELETE', headers: sbHeaders});
+}
+async function fetchUserRemote(phone){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/users?phone=eq.${encodeURIComponent(phone)}&select=*`, {headers: sbHeaders});
+  if(!res.ok) throw new Error('fetch user failed: '+res.status);
+  const rows = await res.json();
+  return rows[0] || null;
+}
+async function createUserRemote(phone){
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/users`, {
+    method:'POST', headers:{...sbHeaders, 'Prefer':'return=representation'}, body: JSON.stringify({phone, reputation:100})
+  });
+  if(!res.ok) throw new Error('create user failed: '+res.status);
+  const rows = await res.json();
+  return rows[0];
+}
+async function patchUserReputationRemote(phone, reputation){
+  await fetch(`${SUPABASE_URL}/rest/v1/users?phone=eq.${encodeURIComponent(phone)}`, {
+    method:'PATCH', headers:{...sbHeaders, 'Prefer':'return=minimal'}, body: JSON.stringify({reputation})
+  });
+}
+
+/* ---------- STORAGE HELPERS ---------- */
+const store = {
+  get(k, fallback){ try{ const v = localStorage.getItem(k); return v?JSON.parse(v):fallback; }catch(e){ return fallback; } },
+  set(k, v){ localStorage.setItem(k, JSON.stringify(v)); }
+};
+let session = store.get('vigie_session', null); // {phone, reputation}
+let notifSoundOn = store.get('vigie_notif_sound', true);
+
+const bellBtn = document.getElementById('bellBtn');
+function renderBell(){
+  bellBtn.textContent = notifSoundOn ? '🔔' : '🔕';
+  bellBtn.title = notifSoundOn ? t('bellOnTitle') : t('bellOffTitle');
+}
+bellBtn.onclick = ()=>{
+  notifSoundOn = !notifSoundOn;
+  store.set('vigie_notif_sound', notifSoundOn);
+  renderBell();
+  showToast(notifSoundOn ? '🔔 ' + t('bellOnTitle') : '🔕 ' + t('bellOffTitle'));
+};
+renderBell();
+let alerts = [];       // {id, type, commune, lat, lng, details, authorPhone, createdAt, confirms:[], denies:[], status} — chargé depuis Supabase
+let pendingPos = null;
+let selectedType = null;
+let pendingPhone = null, pendingCode = null;
+let seenAlertIds = new Set();
+let firstRender = true;
+
+/* ---------- MAP ---------- */
+if(typeof L === 'undefined'){
+  document.getElementById('map').innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:center;height:100%;padding:24px;text-align:center;color:#666;font-size:14px;">📡 Carte indisponible — vérifiez votre connexion internet et ouvrez le site en ligne (pas un fichier local).</div>';
+  throw new Error("Leaflet n'a pas pu se charger (pas de connexion internet ou CDN bloqué).");
+}
+const map = L.map('map', {zoomControl:false, attributionControl:false}).setView(MAYOTTE_CENTER, 12);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {maxZoom:18}).addTo(map);
+let markers = {};
+let tempMarker = null;
+
+/* Géolocalisation avec un premier essai précis (12s), puis un second essai plus tolérant
+   (position approximative, jusqu'à 60s de cache) si le premier échoue ou prend trop de temps —
+   utile en intérieur, en voiture, ou avec un signal faible. */
+function getPositionRobust(onOk, onFail){
+  if(!navigator.geolocation){ onFail(); return; }
+  navigator.geolocation.getCurrentPosition(
+    onOk,
+    ()=>{
+      navigator.geolocation.getCurrentPosition(
+        onOk,
+        onFail,
+        {enableHighAccuracy:false, timeout:15000, maximumAge:60000}
+      );
+    },
+    {enableHighAccuracy:true, timeout:12000, maximumAge:0}
+  );
+}
+
+{ const el = document.getElementById('locBtn'); if(el) el.onclick = ()=>{
+  getPositionRobust(pos=>{
+    const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
+    map.setView(ll, 15);
+    pendingPos = ll;
+    if(tempMarker) map.removeLayer(tempMarker);
+    tempMarker = L.circleMarker(ll, {radius:9, color:'#ff8a3d', fillColor:'#ff8a3d', fillOpacity:0.9}).addTo(map);
+    updatePosBox();
+  }, ()=> alert("Impossible de récupérer votre position. Vérifiez que la localisation est activée pour ce site, et que vous avez un peu de visibilité sur le ciel (près d'une fenêtre, dehors)."));
+}; }
+
+/* ---------- SHEET / FORM SETUP ---------- */
+function openSheet(id){ const el = document.getElementById(id); if(el) el.classList.add('show'); else console.warn('openSheet: id introuvable ->', id); }
+function closeSheet(id){ const el = document.getElementById(id); if(el) el.classList.remove('show'); }
+
+function renderTypeGrid(){
+  typeGrid.innerHTML = '';
+  TYPES.forEach(t=>{
+    const d = document.createElement('div');
+    d.className='opt' + (selectedType===t.id ? ' selected' : '');
+    d.textContent = (TYPE_LABELS[t.id] && TYPE_LABELS[t.id][currentLang]) || t.label;
+    d.dataset.id=t.id;
+    d.onclick = ()=>{
+      document.querySelectorAll('#typeGrid .opt').forEach(o=>o.classList.remove('selected'));
+      d.classList.add('selected'); selectedType = t.id; checkPublishReady();
+    };
+    typeGrid.appendChild(d);
+  });
+}
+const typeGrid = document.getElementById('typeGrid');
+renderTypeGrid();
+
+const communeSelect = document.getElementById('communeSelect');
+communeSelect.innerHTML = '<option value="">Choisir…</option>' + COMMUNES.map(c=>`<option>${c}</option>`).join('');
+communeSelect.onchange = checkPublishReady;
+
+const filterbar = document.getElementById('filterbar');
+let activeFilter = 'all';
+function renderFilters(){
+  filterbar.innerHTML = '';
+  const all = document.createElement('div');
+  all.className = 'chip' + (activeFilter==='all'?' active':'');
+  all.textContent = t('filterAll');
+  all.onclick = ()=>{ activeFilter='all'; renderFilters(); renderAlerts(); };
+  filterbar.appendChild(all);
+}
+renderFilters();
+
+function updatePosBox(){
+  const box = document.getElementById('posBox');
+  if(pendingPos){
+    box.textContent = `Position choisie : ${pendingPos.lat.toFixed(4)}, ${pendingPos.lng.toFixed(4)}`;
+    box.classList.add('set');
+  }
+  checkPublishReady();
+}
+function checkPublishReady(){
+  const ready = selectedType && communeSelect.value && pendingPos;
+  document.getElementById('publishBtn').disabled = !ready;
+}
+
+/* ---------- AUTH (simplified, no real SMS) ---------- */
+function requireAuth(after){
+  if(session){ after(); return; }
+  window._afterAuth = after;
+  openSheet('authOverlay');
+}
+function sendCode(){
+  const phone = document.getElementById('phoneInput').value.trim();
+  if(phone.length < 6){ alert("Entrez un numéro valide."); return; }
+  pendingPhone = phone;
+  pendingCode = String(Math.floor(100000 + Math.random()*900000));
+  document.getElementById('phoneShown').textContent = phone;
+  document.getElementById('otpDisplay').textContent = pendingCode;
+  document.getElementById('authStepPhone').style.display = 'none';
+  document.getElementById('authStepCode').style.display = 'block';
+}
+function backToPhone(){
+  document.getElementById('authStepPhone').style.display = 'block';
+  document.getElementById('authStepCode').style.display = 'none';
+  document.getElementById('codeInput').value = '';
+}
+async function verifyCode(){
+  const entered = document.getElementById('codeInput').value.trim();
+  if(entered !== pendingCode){ alert("Code incorrect."); return; }
+  const btn = document.querySelector('#authStepCode .primary-btn');
+  btn.disabled = true; btn.textContent = 'Connexion…';
+  try{
+    let user = await fetchUserRemote(pendingPhone);
+    if(!user) user = await createUserRemote(pendingPhone);
+    session = {phone: pendingPhone, reputation: user.reputation};
+    store.set('vigie_session', session);
+    closeSheet('authOverlay');
+    document.getElementById('authStepPhone').style.display='block';
+    document.getElementById('authStepCode').style.display='none';
+    document.getElementById('phoneInput').value=''; document.getElementById('codeInput').value='';
+    updateAccountBtn();
+    if(window._afterAuth){ const f=window._afterAuth; window._afterAuth=null; f(); }
+  }catch(e){
+    alert("Connexion impossible : vérifiez que les tables sont bien exposées dans Supabase (Data API > Settings > Exposed tables), puis réessayez.");
+  }finally{
+    btn.disabled = false; btn.textContent = 'Valider';
+  }
+}
+function logout(){
+  session = null; localStorage.removeItem('vigie_session');
+  updateAccountBtn(); closeSheet('accountOverlay');
+}
+function updateAccountBtn(){
+  const btn = document.getElementById('accountBtn');
+  if(session){
+    btn.innerHTML = `${session.phone.slice(-4).padStart(session.phone.length,'•')} · <span class="rep">${session.reputation}</span>`;
+    btn.onclick = ()=>{
+      document.getElementById('repScore').textContent = session.reputation;
+      document.getElementById('accSub').textContent = session.phone;
+      openSheet('accountOverlay');
+    };
+  } else {
+    btn.textContent = t('connexion');
+    btn.onclick = ()=> openSheet('authOverlay');
+  }
+}
+
+{ const el = document.getElementById('sosToggleBtn'); if(el) el.onclick = ()=>{
+  document.getElementById('sosbar').classList.toggle('show');
+}; }
+
+{ const el = document.getElementById('radioBtn'); if(el) el.onclick = ()=>{
+  window.open('https://la1ere.franceinfo.fr/mayotte/programme-audio/', '_blank', 'noopener,noreferrer');
+  showToast("📻 Ouvert dans un nouvel onglet — la carte reste ouverte ici");
+}; }
+
+{ const el = document.getElementById('reportBtn'); if(el) el.onclick = ()=> requireAuth(()=> openSheet('reportOverlay')); }
+
+map.on('click', (e)=>{
+  pendingPos = e.latlng;
+  if(tempMarker) map.removeLayer(tempMarker);
+  tempMarker = L.circleMarker(e.latlng, {radius:9, color:'#ff8a3d', fillColor:'#ff8a3d', fillOpacity:0.9}).addTo(map);
+  updatePosBox();
+  requireAuth(()=> openSheet('reportOverlay'));
+});
+
+/* ---------- VOICE NOTES (micro pour ceux qui ne peuvent pas écrire) ---------- */
+const MAX_RECORD_MS = 60000; // 60s max par message vocal
+function setupVoiceRecorder(btnId, statusId, previewId, onSaved){
+  const btn = document.getElementById(btnId);
+  const statusEl = document.getElementById(statusId);
+  const previewEl = document.getElementById(previewId);
+  let mediaRecorder = null, chunks = [], recording = false, stream = null, autoStopTimer = null;
+
+  btn.onclick = async ()=>{
+    if(recording){
+      clearTimeout(autoStopTimer);
+      mediaRecorder.stop();
+      return;
+    }
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      alert(t('micUnavailable'));
+      return;
+    }
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({audio:true});
+    }catch(e){
+      alert(t('micDenied'));
+      return;
+    }
+    chunks = [];
+    try{
+      mediaRecorder = new MediaRecorder(stream);
+    }catch(e){
+      alert(t('micUnavailable'));
+      stream.getTracks().forEach(tr=>tr.stop());
+      return;
+    }
+    mediaRecorder.ondataavailable = e=>{ if(e.data && e.data.size>0) chunks.push(e.data); };
+    mediaRecorder.onstop = ()=>{
+      stream.getTracks().forEach(tr=>tr.stop());
+      const blob = new Blob(chunks, {type: mediaRecorder.mimeType || 'audio/webm'});
+      const reader = new FileReader();
+      reader.onloadend = ()=>{
+        const base64 = reader.result;
+        previewEl.src = base64;
+        previewEl.style.display = 'block';
+        onSaved(base64);
+      };
+      reader.readAsDataURL(blob);
+      recording = false;
+      btn.textContent = '🎤';
+      statusEl.textContent = t('recordingSaved');
+    };
+    mediaRecorder.start();
+    recording = true;
+    btn.textContent = '⏹️';
+    statusEl.style.display = 'block';
+    statusEl.textContent = t('recordingInProgress');
+    autoStopTimer = setTimeout(()=>{ if(recording) mediaRecorder.stop(); }, MAX_RECORD_MS);
+  };
+}
+let pendingReportVoice = null;
+let pendingUpdateVoice = null;
+setupVoiceRecorder('voiceReportBtn','voiceReportStatus','voiceReportPreview', b64=>{ pendingReportVoice = b64; });
+setupVoiceRecorder('voiceUpdateBtn','voiceUpdateStatus','voiceUpdatePreview', b64=>{ pendingUpdateVoice = b64; });
+function resetVoiceUi(statusId, previewId){
+  const statusEl = document.getElementById(statusId);
+  const previewEl = document.getElementById(previewId);
+  statusEl.style.display = 'none'; statusEl.textContent = '';
+  previewEl.style.display = 'none'; previewEl.src = '';
+}
+
+/* ---------- PHOTO / VIDEO (pièces jointes) ---------- */
+const MAX_VIDEO_BYTES = 15 * 1024 * 1024; // 15 Mo max pour une vidéo courte
+function compressImageToBase64(file){
+  return new Promise((resolve, reject)=>{
+    const img = new Image();
+    const reader = new FileReader();
+    reader.onload = ()=>{
+      img.onload = ()=>{
+        const maxW = 1280;
+        const scale = Math.min(1, maxW / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width * scale;
+        canvas.height = img.height * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.72));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+function setupPhotoPicker(btnId, inputId, previewId, onSaved){
+  const btn = document.getElementById(btnId);
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  btn.onclick = ()=> input.click();
+  input.onchange = async ()=>{
+    const file = input.files[0];
+    if(!file) return;
+    try{
+      const base64 = await compressImageToBase64(file);
+      preview.src = base64;
+      preview.style.display = 'block';
+      onSaved(base64);
+    }catch(e){
+      alert("Impossible de traiter cette photo.");
+    }
+    input.value = '';
+  };
+}
+function setupVideoPicker(btnId, inputId, previewId, onSaved){
+  const btn = document.getElementById(btnId);
+  const input = document.getElementById(inputId);
+  const preview = document.getElementById(previewId);
+  btn.onclick = ()=> input.click();
+  input.onchange = ()=>{
+    const file = input.files[0];
+    if(!file) return;
+    if(file.size > MAX_VIDEO_BYTES){
+      alert("Vidéo trop lourde (15 Mo max) — filmez un clip plus court.");
+      input.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onloadend = ()=>{
+      const base64 = reader.result;
+      preview.src = base64;
+      preview.style.display = 'block';
+      onSaved(base64);
+    };
+    reader.readAsDataURL(file);
+    input.value = '';
+  };
+}
+let pendingReportPhoto = null, pendingReportVideo = null;
+let pendingUpdatePhoto = null, pendingUpdateVideo = null;
+setupPhotoPicker('photoReportBtn','photoReportInput','photoReportPreview', b64=>{ pendingReportPhoto = b64; });
+setupVideoPicker('videoReportBtn','videoReportInput','videoReportPreview', b64=>{ pendingReportVideo = b64; });
+setupPhotoPicker('photoUpdateBtn','photoUpdateInput','photoUpdatePreview', b64=>{ pendingUpdatePhoto = b64; });
+setupVideoPicker('videoUpdateBtn','videoUpdateInput','videoUpdatePreview', b64=>{ pendingUpdateVideo = b64; });
+function resetMediaUi(prefix){
+  [`photo${prefix}Preview`, `video${prefix}Preview`].forEach(id=>{
+    const el = document.getElementById(id);
+    el.style.display = 'none'; el.src = '';
+  });
+}
+
+/* ---------- TRADUCTION COMMUNAUTAIRE ---------- */
+let pendingTranslateAlertId = null;
+let pendingTranslateVoice = null;
+function populateTranslateLangSelect(){
+  const sel = document.getElementById('translateLangSelect');
+  sel.innerHTML = '';
+  ALL_LANGS.forEach(l=>{
+    const opt = document.createElement('option');
+    opt.value = l; opt.textContent = LANG_NAMES[l];
+    if(l===currentLang) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+function openTranslateSheet(id){
+  requireAuth(()=>{
+    pendingTranslateAlertId = id;
+    document.getElementById('translateTextInput').value = '';
+    pendingTranslateVoice = null;
+    resetVoiceUi('voiceTranslateStatus','voiceTranslatePreview');
+    populateTranslateLangSelect();
+    openSheet('translateOverlay');
+  });
+}
+setupVoiceRecorder('voiceTranslateBtn','voiceTranslateStatus','voiceTranslatePreview', b64=>{ pendingTranslateVoice = b64; });
+async function submitTranslation(){
+  const text = document.getElementById('translateTextInput').value.trim();
+  if(!text && !pendingTranslateVoice) return;
+  if(!pendingTranslateAlertId) return;
+  const a = alerts.find(x=>x.id===pendingTranslateAlertId);
+  if(!a) return;
+  const lang = document.getElementById('translateLangSelect').value;
+  const entry = {lang, phone:session.phone, at:Date.now()};
+  if(text) entry.text = text;
+  if(pendingTranslateVoice) entry.voiceNote = pendingTranslateVoice;
+  const newTranslations = (a.translations||[]).concat([entry]);
+  try{
+    await patchAlertRemote(a.id, {translations:newTranslations});
+  }catch(e){
+    alert("La traduction n'a pas pu être envoyée, réessayez.");
+    return;
+  }
+  closeSheet('translateOverlay');
+  document.getElementById('translateTextInput').value = '';
+  pendingTranslateVoice = null;
+  resetVoiceUi('voiceTranslateStatus','voiceTranslatePreview');
+  await refreshAlerts();
+  showToast("🌐 Traduction ajoutée");
+}
+
+/* ---------- ALERTS ---------- */
+function publishAlert(){
+  verifyOnSite(pendingPos.lat, pendingPos.lng, async ()=>{
+    const a = {
+      id: 'a_'+Date.now(),
+      type: selectedType,
+      commune: communeSelect.value,
+      lat: pendingPos.lat, lng: pendingPos.lng,
+      details: document.getElementById('detailsInput').value.trim(),
+      voiceNote: pendingReportVoice,
+      photo: pendingReportPhoto,
+      video: pendingReportVideo,
+      authorPhone: session.phone,
+      createdAt: Date.now(),
+      confirms: [], denies: [], updates: [],
+      status: 'active'
+    };
+    let insertResult;
+    try{
+      insertResult = await insertAlertRemote(a);
+    }catch(e){
+      alert("Impossible de publier l'alerte.\n\nDétail technique :\n" + (e.message || e));
+      return;
+    }
+    if(insertResult && insertResult.mediaDropped && (a.voiceNote || a.photo || a.video)){
+      alert("⚠️ L'alerte a été publiée, mais la photo/vidéo/message vocal n'a pas pu être joint (fichier trop lourd, ou connexion instable). Réessayez avec un fichier plus court/léger si besoin.");
+    }
+    seenAlertIds.add(a.id);
+    closeSheet('reportOverlay');
+    document.getElementById('detailsInput').value='';
+    pendingReportVoice = null;
+    resetVoiceUi('voiceReportStatus','voiceReportPreview');
+    pendingReportPhoto = null; pendingReportVideo = null;
+    resetMediaUi('Report');
+    selectedType=null; pendingPos=null;
+    document.querySelectorAll('#typeGrid .opt').forEach(o=>o.classList.remove('selected'));
+    communeSelect.value='';
+    if(tempMarker){ map.removeLayer(tempMarker); tempMarker=null; }
+    document.getElementById('posBox').textContent = "Aucune position choisie — touchez la carte à l'endroit de l'alerte, ou utilisez « Me localiser ».";
+    document.getElementById('posBox').classList.remove('set');
+    playAlertSound(false);
+    await refreshAlerts();
+  });
+}
+
+async function refreshAlerts(){
+  try{
+    alerts = await fetchAlertsRemote();
+  }catch(e){
+    console.error(e);
+  }
+  renderAlerts();
+}
+
+function expireOldAlerts(){
+  const now = Date.now();
+  alerts.forEach(a=>{
+    if(a.status==='active' && (now - a.createdAt) > EXPIRY_MS){
+      deleteAlertRemote(a.id); // fire-and-forget ; sera retiré localement au prochain refresh
+    }
+  });
+  alerts = alerts.filter(a=> !(a.status==='active' && (now - a.createdAt) > EXPIRY_MS));
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function voteAlert(id, voteType){
+  requireAuth(()=>{
+    const a = alerts.find(x=>x.id===id);
+    if(!a) return;
+    if(a.authorPhone === session.phone){ alert("Vous ne pouvez pas voter sur votre propre signalement."); return; }
+    verifyOnSite(a.lat, a.lng, async ()=>{
+      a.confirms = a.confirms.filter(p=>p!==session.phone);
+      a.denies = a.denies.filter(p=>p!==session.phone);
+      if(voteType==='confirm') a.confirms.push(session.phone);
+      else a.denies.push(session.phone);
+
+      const net = a.confirms.length - a.denies.length;
+      let removed = false;
+      if(net >= CONFIRM_THRESHOLD && a.status!=='confirmed'){
+        a.status='confirmed';
+        await bumpReputation(a.authorPhone, +5);
+      } else if(a.denies.length - a.confirms.length >= DENY_THRESHOLD){
+        await bumpReputation(a.authorPhone, -10);
+        removed = true;
+      }
+      try{
+        if(removed){
+          await deleteAlertRemote(id);
+        } else {
+          await patchAlertRemote(id, {confirms:a.confirms, denies:a.denies, status:a.status});
+        }
+      }catch(e){
+        alert("Le vote n'a pas pu être enregistré, réessayez.");
+      }
+      await refreshAlerts();
+    });
+  });
+}
+let pendingUpdateAlertId = null;
+function openUpdateSheet(id){
+  requireAuth(()=>{
+    pendingUpdateAlertId = id;
+    document.getElementById('updateTextInput').value = '';
+    pendingUpdateVoice = null;
+    resetVoiceUi('voiceUpdateStatus','voiceUpdatePreview');
+    pendingUpdatePhoto = null; pendingUpdateVideo = null;
+    resetMediaUi('Update');
+    openSheet('updateOverlay');
+  });
+}
+async function submitAlertUpdate(){
+  const text = document.getElementById('updateTextInput').value.trim();
+  if(!text && !pendingUpdateVoice && !pendingUpdatePhoto && !pendingUpdateVideo) return;
+  if(!pendingUpdateAlertId) return;
+  const a = alerts.find(x=>x.id===pendingUpdateAlertId);
+  if(!a) return;
+  const entry = {phone:session.phone, at:Date.now()};
+  if(text) entry.text = text;
+  if(pendingUpdateVoice) entry.voiceNote = pendingUpdateVoice;
+  if(pendingUpdatePhoto) entry.photo = pendingUpdatePhoto;
+  if(pendingUpdateVideo) entry.video = pendingUpdateVideo;
+  const newUpdates = (a.updates||[]).concat([entry]);
+  try{
+    await patchAlertRemote(a.id, {updates:newUpdates});
+  }catch(e){
+    alert("L'information n'a pas pu être envoyée, réessayez.");
+    return;
+  }
+  closeSheet('updateOverlay');
+  document.getElementById('updateTextInput').value = '';
+  pendingUpdateVoice = null;
+  resetVoiceUi('voiceUpdateStatus','voiceUpdatePreview');
+  pendingUpdatePhoto = null; pendingUpdateVideo = null;
+  resetMediaUi('Update');
+  await refreshAlerts();
+  showToast("💬 Info ajoutée à l'alerte");
+}
+
+async function bumpReputation(phone, delta){
+  try{
+    const user = await fetchUserRemote(phone) || {reputation:100};
+    const newRep = Math.max(0, user.reputation + delta);
+    await patchUserReputationRemote(phone, newRep);
+    if(session && session.phone===phone){ session.reputation = newRep; store.set('vigie_session', session); updateAccountBtn(); }
+  }catch(e){ console.error(e); }
+}
+
+function renderAlerts(){
+  expireOldAlerts();
+  if(!firstRender){
+    const newOnes = alerts.filter(a=> !seenAlertIds.has(a.id) && (!session || a.authorPhone !== session.phone));
+    if(newOnes.length){
+      playAlertSound(true);
+      showToast(newOnes.length>1 ? `🔔 ${newOnes.length} nouvelles alertes à proximité` : "🔔 Nouvelle alerte à proximité");
+      if(!userPos){
+        // pas de position GPS dispo : on annonce quand même la première nouvelle alerte
+        speakAlert(alertSpeechText(newOnes[0], 'Attention'));
+      }
+    }
+  }
+  alerts.forEach(a=> seenAlertIds.add(a.id));
+  firstRender = false;
+  Object.values(markers).forEach(m=>map.removeLayer(m));
+  markers = {};
+  let count = 0;
+  alerts.forEach(a=>{
+    const typ = TYPES.find(x=>x.id===a.type) || TYPES[TYPES.length-1];
+    const typeLabel = (TYPE_LABELS[a.type] && TYPE_LABELS[a.type][currentLang]) || typ.label;
+    count++;
+    const marker = L.marker([a.lat,a.lng], {
+      icon: L.divIcon({
+        className: '',
+        html: `<div style="width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:${typ.color};border:2px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,0.35)${a.status==='confirmed'?',0 0 0 3px rgba(31,157,99,0.55)':''};display:flex;align-items:center;justify-content:center;">
+                 <span style="transform:rotate(45deg);font-size:16px;line-height:1;">${typ.emoji}</span>
+               </div>`,
+        iconSize:[34,34],
+        iconAnchor:[17,32],
+        popupAnchor:[0,-30]
+      })
+    }).addTo(map);
+
+    const mins = Math.max(0, Math.round((EXPIRY_MS - (Date.now()-a.createdAt))/60000));
+    const voiceHtml = a.voiceNote ? `<audio controls style="width:100%;margin-top:8px;height:32px;" src="${a.voiceNote}"></audio>` : '';
+    const photoHtml = a.photo ? `<img src="${a.photo}" style="width:100%;border-radius:8px;margin-top:8px;display:block;">` : '';
+    const videoHtml = a.video ? `<video src="${a.video}" controls style="width:100%;border-radius:8px;margin-top:8px;display:block;"></video>` : '';
+    const updatesHtml = (a.updates && a.updates.length)
+      ? `<div style="margin-top:8px;padding-top:8px;border-top:1px solid #e6e6e6;">` +
+        a.updates.slice(-3).map(u=>
+          (u.text ? `<div style="font-size:11.5px;color:#555;margin-bottom:4px;">💬 ${escapeHtml(u.text)}</div>` : '') +
+          (u.voiceNote ? `<audio controls style="width:100%;height:30px;margin-bottom:4px;" src="${u.voiceNote}"></audio>` : '') +
+          (u.photo ? `<img src="${u.photo}" style="width:100%;border-radius:8px;margin-bottom:4px;display:block;">` : '') +
+          (u.video ? `<video src="${u.video}" controls style="width:100%;border-radius:8px;margin-bottom:4px;display:block;"></video>` : '')
+        ).join('') +
+        `</div>`
+      : '';
+    const translationsHtml = (a.translations && a.translations.length)
+      ? `<div style="margin-top:8px;">` + a.translations.map(tr=>
+          `<div style="font-size:11.5px;background:#eef3ff;border-radius:8px;padding:6px 8px;margin-bottom:4px;">
+             <b>${LANG_NAMES[tr.lang]||tr.lang}:</b> ${tr.text?escapeHtml(tr.text):''}
+             ${tr.voiceNote?`<audio controls style="width:100%;height:28px;margin-top:4px;" src="${tr.voiceNote}"></audio>`:''}
+           </div>`
+        ).join('') + `</div>`
+      : '';
+    marker.bindPopup(`
+      <div class="popup-card">
+        <div class="t">${typeLabel} — ${a.commune}</div>
+        <div class="m">${a.details ? escapeHtml(a.details) : t('noDetail')} · ${a.status==='confirmed'?t('confirmed'):(mins+' '+t('minsLeft'))}</div>
+        ${voiceHtml}
+        ${photoHtml}
+        ${videoHtml}
+        ${translationsHtml}
+        <div class="votes">
+          <button class="btn-confirm" onclick="voteAlert('${a.id}','confirm')">${t('confirmVote')}</button>
+          <button class="btn-deny" onclick="voteAlert('${a.id}','deny')">${t('denyVote')}</button>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <button style="flex:1;border:1px solid #ddd;background:#f7f7f7;border-radius:8px;padding:8px;font-size:12px;font-weight:700;" onclick="openUpdateSheet('${a.id}')">${t('addInfoBtn')}</button>
+          <button style="flex:1;border:1px solid #ddd;background:#f7f7f7;border-radius:8px;padding:8px;font-size:12px;font-weight:700;" onclick="openTranslateSheet('${a.id}')">${t('translateBtn')}</button>
+        </div>
+        ${updatesHtml}
+        <div class="stat">${a.confirms.length} ${t('confirmationsStat')} · ${a.denies.length} ${t('denialsStat')}</div>
+      </div>
+    `);
+    markers[a.id] = marker;
+  });
+  document.getElementById('countbar').innerHTML = `<b>${count}</b> ${t('countbarSuffix')}`;
+}
+
+/* ---------- DISTANCE / GEO-VERIFICATION ---------- */
+const ISLAND_MAX_KM = 25;   // au-delà, on considère que la personne n'est pas sur l'île
+const NEAR_KM = 5;          // notification "à proximité"
+const APPROACH_KM = 20;     // notification "vous vous dirigez vers cette zone"
+
+function distanceKm(lat1, lng1, lat2, lng2){
+  const R = 6371;
+  const dLat = (lat2-lat1) * Math.PI/180;
+  const dLng = (lng2-lng1) * Math.PI/180;
+  const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+let userPos = null;
+let lastAlertDistances = {};
+let notifiedProximity = new Set();
+
+function startPositionWatch(){
+  if(!navigator.geolocation) return;
+  navigator.geolocation.watchPosition(
+    pos=>{ userPos = {lat:pos.coords.latitude, lng:pos.coords.longitude}; checkProximityAlerts(); },
+    ()=>{ /* pas de position dispo, on continue sans */ },
+    {enableHighAccuracy:true, maximumAge:15000}
+  );
+}
+
+function checkProximityAlerts(){
+  if(!userPos) return;
+  alerts.forEach(a=>{
+    if(session && a.authorPhone === session.phone) return;
+    const d = distanceKm(userPos.lat, userPos.lng, a.lat, a.lng);
+    const prev = lastAlertDistances[a.id];
+    const approaching = (prev !== undefined) && (d < prev - 0.15);
+    if(!notifiedProximity.has(a.id)){
+      if(d <= NEAR_KM){
+        notifiedProximity.add(a.id);
+        if(notifSoundOn){ playAlertSound(true); speakAlert(alertSpeechText(a, 'Attention')); }
+        showToast(`🔔 Alerte à ${d.toFixed(1)} km de vous`);
+      } else if(d <= APPROACH_KM && approaching){
+        notifiedProximity.add(a.id);
+        if(notifSoundOn){ playAlertSound(true); speakAlert(alertSpeechText(a, 'Attention, vous vous approchez d\'un')); }
+        showToast(`🔔 Vous vous approchez d'une alerte (${d.toFixed(1)} km)`);
+      }
+    }
+    lastAlertDistances[a.id] = d;
+  });
+}
+
+/* Vérifie que l'appareil est physiquement proche du point qu'il signale,
+   pour empêcher qu'une personne loin de Mayotte publie une fausse alerte. */
+function verifyOnSite(targetLat, targetLng, onOk){
+  if(!navigator.geolocation){ onOk(); return; } // pas de GPS dispo : on laisse passer
+  getPositionRobust(
+    pos=>{
+      const d = distanceKm(pos.coords.latitude, pos.coords.longitude, targetLat, targetLng);
+      if(d <= ISLAND_MAX_KM){ onOk(); }
+      else {
+        alert("Cette alerte ne peut pas être publiée : votre position actuelle est trop éloignée du lieu signalé. Vigie 976 réserve les signalements aux personnes présentes sur place, pour éviter les fausses alertes.");
+      }
+    },
+    ()=> alert("Impossible de vérifier votre position. Vérifiez que la localisation est activée pour ce site, et réessayez dehors ou près d'une fenêtre.")
+  );
+}
+
+/* ---------- SOUND ---------- */
+const SPOKEN_LABELS = {
+  accident:'accident', coupeur:'coupeur de route', obstacle:'obstacle sur la route',
+  controle:'contrôle routier', embouteillage:'embouteillage', autre:'danger sur la route'
+};
+function alertSpeechText(a, prefix){
+  const label = SPOKEN_LABELS[a.type] || 'danger sur la route';
+  let text = `${prefix}, ${label}${a.commune && a.commune!=='Non précisée' ? ' à ' + a.commune : ''}.`;
+  if(a.details) text += ` ${a.details}.`;
+  return text;
+}
+function speakAlert(text){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'fr-FR';
+    utter.rate = 0.95;
+    utter.volume = 1.0;
+    window.speechSynthesis.speak(utter);
+  }catch(e){ /* synthèse vocale non disponible */ }
+}
+let audioCtx = null;
+function playAlertSound(urgent){
+  try{
+    if(!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+    const notes = urgent ? [880, 660, 880] : [660, 880];
+    let t = audioCtx.currentTime;
+    notes.forEach(freq=>{
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.35, t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t+0.2);
+      t += 0.2;
+    });
+  }catch(e){ /* audio not available, fail silently */ }
+}
+
+/* ---------- TOAST ---------- */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  if(navigator.vibrate) navigator.vibrate([80,40,80]);
+  setTimeout(()=> t.classList.remove('show'), 1800);
+}
+
+/* ---------- QUICK ALERT (tap = choose type, long-press = instant generic) ---------- */
+const QUICK_TYPES = [
+  {id:'accident', label:'Accident', emoji:'💥'},
+  {id:'coupeur', label:'Coupeur', emoji:'🚧'},
+  {id:'obstacle', label:'Obstacle', emoji:'🪨'},
+  {id:'autre', label:'Danger', emoji:'⚠️'}
+];
+const quickTypesEl = document.getElementById('quickTypes');
+function renderQuickTypes(){
+  quickTypesEl.innerHTML = '';
+  QUICK_TYPES.forEach(t=>{
+    const d = document.createElement('div');
+    d.className = 'qtype';
+    const label = (QUICK_TYPE_LABELS[t.id] && QUICK_TYPE_LABELS[t.id][currentLang]) || t.label;
+    d.innerHTML = `<span class="emoji">${t.emoji}</span>${label}`;
+    d.onclick = ()=>{ closeSheet('quickOverlay'); publishQuickAlert(t.id); };
+    quickTypesEl.appendChild(d);
+  });
+}
+renderQuickTypes();
+
+function getQuickPosition(cb){
+  if(!navigator.geolocation){ alert("Géolocalisation non disponible sur cet appareil."); return; }
+  getPositionRobust(
+    pos => cb({lat:pos.coords.latitude, lng:pos.coords.longitude}),
+    () => alert("Impossible de récupérer votre position. Vérifiez que la localisation est activée pour ce site, et réessayez dehors ou près d'une fenêtre.")
+  );
+}
+
+function publishQuickAlert(typeId){
+  requireAuth(()=>{
+    showToast("Localisation en cours…");
+    getQuickPosition(async pos=>{
+      const a = {
+        id: 'a_'+Date.now(),
+        type: typeId,
+        commune: 'Non précisée',
+        lat: pos.lat, lng: pos.lng,
+        details: '',
+        authorPhone: session.phone,
+        createdAt: Date.now(),
+        confirms: [], denies: [], updates: [],
+        status: 'active'
+      };
+      try{
+        await insertAlertRemote(a);
+      }catch(e){
+        alert("Impossible d'envoyer l'alerte : vérifiez que la table 'alerts' est bien exposée dans Supabase (Data API > Settings > Exposed tables).");
+        return;
+      }
+      seenAlertIds.add(a.id);
+      await refreshAlerts();
+      map.setView([pos.lat,pos.lng], 15);
+      if(notifSoundOn) playAlertSound(true);
+      showToast("✅ Alerte envoyée");
+    });
+  });
+}
+
+/* Tap opens type picker; press-and-hold 1s sends a generic danger alert instantly */
+const quickBtn = document.getElementById('quickBtn');
+let holdTimer = null, holdFired = false;
+function startHold(e){
+  holdFired = false;
+  holdTimer = setTimeout(()=>{
+    holdFired = true;
+    publishQuickAlert('autre');
+  }, 1000);
+}
+function cancelHold(){
+  clearTimeout(holdTimer);
+}
+quickBtn.addEventListener('touchstart', startHold, {passive:true});
+quickBtn.addEventListener('touchend', ()=>{
+  cancelHold();
+  if(!holdFired) requireAuth(()=> openSheet('quickOverlay'));
+});
+quickBtn.addEventListener('mousedown', startHold);
+quickBtn.addEventListener('mouseup', ()=>{
+  cancelHold();
+  if(!holdFired) requireAuth(()=> openSheet('quickOverlay'));
+});
+quickBtn.addEventListener('touchcancel', cancelHold);
+quickBtn.addEventListener('click', ()=>{
+  if(!holdFired) requireAuth(()=> openSheet('quickOverlay'));
+});
+
+/* ---------- INIT ---------- */
+applyLanguage(store.get('vigie_lang', 'fr'));
+updateAccountBtn();
+refreshAlerts();
+startPositionWatch();
+setInterval(refreshAlerts, 15000);
+</script>
+
+
+</body></html>
